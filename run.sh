@@ -6,7 +6,7 @@ cd "$(dirname "$0")"
 [[ -f config.env ]] || { echo "config.env missing - copy config.env.example"; exit 1; }
 set -a; source config.env; set +a
 
-VARS=(ROLE WAREHOUSE WAREHOUSE_SIZE DATABASE SCHEMA STORAGE_INTEGRATION EXTERNAL_VOLUME S3_BASE_URL DATA_PREFIX ROW_COUNT RUNS)
+VARS=(ROLE WAREHOUSE WAREHOUSE_SIZE DATABASE SCHEMA STORAGE_INTEGRATION EXTERNAL_VOLUME S3_BASE_URL DATA_PREFIX ROW_COUNT RUNS MAX_FILE_SIZE)
 DARGS=()
 for v in "${VARS[@]}"; do DARGS+=(-D "$v=${!v}"); done
 

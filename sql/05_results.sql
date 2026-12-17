@@ -12,13 +12,14 @@ SELECT SPLIT_PART(query_tag, '|', 2) AS phase,
        SPLIT_PART(query_tag, '|', 3) AS target,
        SPLIT_PART(query_tag, '|', 4) AS query_name,
        TRY_TO_NUMBER(SPLIT_PART(query_tag, '|', 5)) AS run,
-       query_id, query_type, total_elapsed_time AS elapsed_ms, compilation_time AS compile_ms,
+       query_id, query_type, start_time, total_elapsed_time AS elapsed_ms, compilation_time AS compile_ms,
        execution_time AS exec_ms, bytes_scanned, rows_produced
 FROM TABLE(INFORMATION_SCHEMA.QUERY_HISTORY_BY_WAREHOUSE(
        WAREHOUSE_NAME => '<% WAREHOUSE %>', RESULT_LIMIT => 10000))
 WHERE query_tag LIKE 'ETVSPD|%'
   AND execution_status = 'SUCCESS'
-  AND query_type NOT IN ('ALTER_SESSION', 'UNKNOWN');
+  AND query_type NOT IN ('ALTER_SESSION', 'UNKNOWN')
+QUALIFY start_time >= MAX(IFF(query_type = 'CREATE_EXTERNAL_TABLE', start_time, NULL)) OVER (); -- latest run only
 
 -- Per query: cold (run 1) vs warm (avg of later runs)
 SELECT query_name, target,

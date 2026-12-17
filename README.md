@@ -34,7 +34,9 @@ cp config.env.example config.env   # fill in your connection, integration, volum
 | 04 | `sql/04_benchmark.sql` | 5 queries × N runs per target, result cache off, warehouse suspended between targets |
 | 05 | `sql/05_results.sql` | Cold/warm latency, bytes scanned, estimated credits, setup cost |
 
-## Sample results (XS warehouse, 40M rows, 2.16 GB parquet, 180 files)
+## Sample results (XS warehouse, 40M rows)
+
+### Large files: `MAX_FILE_SIZE=134217728` → 180 files (~12.3 MB each, 1 per day), 2.16 GB
 
 | Query | External table cold / warm (ms) | Parquet Direct cold / warm (ms) | Speed-up (warm) |
 |---|---|---|---|
@@ -51,6 +53,24 @@ cp config.env.example config.env   # fill in your connection, integration, volum
 
 Setup: external table create + refresh ≈ 1.3 s; Parquet Direct create (registers all files) ≈ 3.5 s,
 plus data registration billed at 0.35 credits/TB added (≈ 0.0008 credits for this dataset).
+
+### Small files: `MAX_FILE_SIZE=1048576` → 1,440 files (~1.9 MB each, 8 per day), 2.62 GB
+
+| Query | External table cold / warm (ms) | Parquet Direct cold / warm (ms) | Speed-up (warm) |
+|---|---|---|---|
+| Q1 full aggregation | 20,042 / 19,378 | 1,361 / 420 | ~46x |
+| Q2 one week (partition pruned) | 993 / 989 | 184 / 85 | ~12x |
+| Q3 point lookup on non-partition column | 29,627 / 29,640 | 1,927 / 673 | ~44x |
+| Q4 top products, one month | 2,852 / 2,719 | 265 / 162 | ~17x |
+| Q5 `COUNT(*)` | 8,552 / 8,687 | 49 / 48 | ~180x |
+
+| Target | 15 queries total elapsed | Est. warehouse credits | vs 12 MB files |
+|---|---|---|---|
+| External table | 184.9 s | 0.0509 | 2.4x slower |
+| Parquet Direct | 6.6 s | 0.0015 | 1.9x slower |
+
+8x more files hurts both, but the external table degrades more per query (file listing/open overhead
+per file), while Parquet Direct `COUNT(*)` stays metadata-only regardless of file count.
 
 Notes
 - Credits are estimated as execution time × warehouse rate; they ignore the 60 s minimum and idle time.
