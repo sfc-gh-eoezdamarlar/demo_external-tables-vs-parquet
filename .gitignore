@@ -1,0 +1,9 @@
+.env
+config.env
+*.p8
+*.pem
+*token*.txt
+__pycache__/
+.DS_Store
+.snowflake/
+results/
